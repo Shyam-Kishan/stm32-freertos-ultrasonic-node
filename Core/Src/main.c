@@ -67,10 +67,23 @@ const osMessageQueueAttr_t sampleQueue_attributes = {
   .name = "sampleQueue"
 };
 /* USER CODE BEGIN PV */
+
+#define FILTER_WINDOW_SIZE 5U
+
 typedef struct {
 	uint32_t timestamp_ms;
-	float    distance_cm;
+	float 	 raw_cm;
+	float    filtered_cm;
 } test_sample_t;
+
+typedef struct {
+	float buf[FILTER_WINDOW_SIZE];
+	uint8_t idx;
+	uint8_t count;
+	float sum;
+} moving_avg_t;
+
+static moving_avg_t g_filter = {0};
 
 static hcsr04_t g_ultrasonic;
 /* USER CODE END PV */
@@ -89,7 +102,19 @@ void StartAcqTask(void *argument);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static float MovingAvg_Update(moving_avg_t *f, float new_val){
+	if (f->count == FILTER_WINDOW_SIZE){
+		f->sum -= f->buf[f->idx];
+	} else {
+		f->count++;
+	}
 
+	f->buf[f->idx] = new_val;
+	f->sum += new_val;
+	f->idx = (uint8_t)((f->idx + 1U) & FILTER_WINDOW_SIZE);
+
+	return f->sum / (float)f->count;
+}
 /* USER CODE END 0 */
 
 /**
@@ -390,14 +415,17 @@ void StartDefaultTask(void *argument)
   {
     if (osMessageQueueGet(sampleQueueHandle, &rx, NULL, osWaitForever) == osOK)
     {
-    	int cm_x100 = (int)(rx.distance_cm * 100.0f);
+
     	int len;
-    	if (cm_x100 < 0.0f) {
-    		len = snprintf(msg, sizeof(msg), "TS:%lu ms, DIST:OUT_OF_RANGE\r\n",
-					   rx.timestamp_ms);
+    	if (rx.raw_cm < 0.0f) {
+    		len = snprintf(msg, sizeof(msg), "%lu,-1,-1\r\n", rx.timestamp_ms);
     	} else {
-    		len = snprintf(msg, sizeof(msg), "TS:%lu ms, DIST:%d.%02d cm\r\n",
-    		    					   rx.timestamp_ms, cm_x100 / 100, cm_x100 % 100);
+    		int raw_x100  = (int)(rx.raw_cm * 100.0f);
+    		int filt_x100 = (int)(rx.filtered_cm * 100.0f);
+    		len = snprintf(msg, sizeof(msg), "%lu,%d.%02d,%d.%02d\r\n",
+    		    					   rx.timestamp_ms,
+									   raw_x100 / 100, raw_x100 % 100,
+									   filt_x100 / 100, filt_x100 % 100);
     	}
 
     	HAL_UART_Transmit(&huart2, (uint8_t*)msg, len, HAL_MAX_DELAY);
@@ -424,9 +452,19 @@ void StartAcqTask(void *argument)
 	  HCSR04_Trigger();
 	  osDelay(40); /* Let echo return without blocking CPU (max ~25 ms) */
 
+	  /*
 	  if (!HCSR04_GetDistanceCm(&g_ultrasonic, &sample.distance_cm)) {
 		  sample.distance_cm = -1.0f;
 	  }
+	  */
+
+	  if (HCSR04_GetDistanceCm(&g_ultrasonic, &sample.raw_cm)) {
+		  sample.filtered_cm = MovingAvg_Update(&g_filter, sample.raw_cm);
+	  } else {
+		  sample.raw_cm = -1.0f;
+		  sample.filtered_cm = -1.0f;
+	  }
+
 	  sample.timestamp_ms = HAL_GetTick();
 	  osMessageQueuePut(sampleQueueHandle, &sample, 0U, 0U);
 	  osDelay(60); /* Total ~100 ms / 10 Hz cycle */
