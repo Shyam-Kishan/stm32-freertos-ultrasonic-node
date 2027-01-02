@@ -3,7 +3,7 @@ TM32 FreeRTOS Ultrasonic Distance & Telemetry Node
 A deterministic, interrupt-driven real-time distance-sensing node built on an **STM32 NUCLEO-L073RZ** (ARM Cortex-M0+, 20 KB RAM, 192 KB Flash) using **FreeRTOS (`CMSIS_V2`)**, custom bare-metal-style C drivers, and a live Python telemetry pipeline.
 
 
-![Hero Page](assets/breadboard_setup.jpg)
+![Hero Page](assets/breadboard_setup_main.jpg)
 ![Live Telemetry Plot](assets/telemetry_plot.png)
 ![Hardware Setup](assets/voltage_divider_setup.jpg)
 
