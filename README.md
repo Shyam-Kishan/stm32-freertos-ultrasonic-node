@@ -1,11 +1,10 @@
-TM32 FreeRTOS Ultrasonic Distance & Telemetry Node
+STM32 FreeRTOS Ultrasonic Distance & Telemetry Node
 
 A deterministic, interrupt-driven real-time distance-sensing node built on an **STM32 NUCLEO-L073RZ** (ARM Cortex-M0+, 20 KB RAM, 192 KB Flash) using **FreeRTOS (`CMSIS_V2`)**, custom bare-metal-style C drivers, and a live Python telemetry pipeline.
 
 
 ![Hero Page](assets/breadboard_setup_main.jpg)
 ![Live Telemetry Plot](assets/telemetry_plot.png)
-![Hardware Setup](assets/voltage_divider_setup.jpg)
 
 ## Key Features
 - **Hardware-Timed Ultrasonic Sensing:** Custom C driver (`hcsr04.h` / `hcsr04.c`) triggers the HC-SR04 with a 10 µs pulse and measures echo pulse width at **1 µs resolution** using `TIM2` (1 MHz) and rising/falling **EXTI interrupts**—no blocking `while` loops.
@@ -15,6 +14,7 @@ A deterministic, interrupt-driven real-time distance-sensing node built on an **
 - **Live Visualization & Logging:** Streams CSV telemetry over `USART2` (`115200` baud) to a Python script (`telemetry_plot.py`) using `pyserial` and `matplotlib` for real-time raw vs. filtered plotting and CSV logging.
 
 ## Hardware & Wiring
+![Hardware Setup](assets/voltage_divider_setup.jpg)
 | HC-SR04 Pin | STM32 Pin (Arduino Header) | Notes |
 | :--- | :--- | :--- |
 | `VCC` | `5V` | Sensor supply |
