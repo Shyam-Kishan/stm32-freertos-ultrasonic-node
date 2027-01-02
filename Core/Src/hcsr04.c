@@ -57,7 +57,7 @@ bool HCSR04_GetDistanceCm(hcsr04_t *sensor, float *out_cm) {
 		return false;
 	}
 
-	*out_cm = (float)us * 0.01715f; /* (us * 0.0343 cm/us) / 2 */
+	*out_cm = ((float)us * 0.01715f) / 2.54f; /* (us * 0.0343 cm/us) / 2 */
 	return true;
 }
 

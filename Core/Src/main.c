@@ -54,6 +54,7 @@ const osThreadAttr_t defaultTask_attributes = {
   .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
+
 /* Definitions for acqTask */
 osThreadId_t acqTaskHandle;
 const osThreadAttr_t acqTask_attributes = {
@@ -111,7 +112,8 @@ static float MovingAvg_Update(moving_avg_t *f, float new_val){
 
 	f->buf[f->idx] = new_val;
 	f->sum += new_val;
-	f->idx = (uint8_t)((f->idx + 1U) & FILTER_WINDOW_SIZE);
+	f->idx = (uint8_t)((f->idx + 1U) % FILTER_WINDOW_SIZE);
+
 
 	return f->sum / (float)f->count;
 }
@@ -452,11 +454,6 @@ void StartAcqTask(void *argument)
 	  HCSR04_Trigger();
 	  osDelay(40); /* Let echo return without blocking CPU (max ~25 ms) */
 
-	  /*
-	  if (!HCSR04_GetDistanceCm(&g_ultrasonic, &sample.distance_cm)) {
-		  sample.distance_cm = -1.0f;
-	  }
-	  */
 
 	  if (HCSR04_GetDistanceCm(&g_ultrasonic, &sample.raw_cm)) {
 		  sample.filtered_cm = MovingAvg_Update(&g_filter, sample.raw_cm);
